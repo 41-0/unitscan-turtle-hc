@@ -171,7 +171,8 @@ local function create_options()
 	local refresh
 
 	local function remove()
-		unitscan_settings.ignored[this.key] = nil
+		local saved, message = unitscan.save_mob_entry(this.key, nil)
+		if not saved then unitscan.print(message) end
 		refresh()
 	end
 
@@ -223,7 +224,7 @@ local function create_options()
 	local function add()
 		local name = unitscan.trim(name_input:GetText())
 		if name == '' then return end
-		unitscan.ignore(name)
+		if not unitscan.ignore(name) then return end
 		name_input:SetText('')
 		name_input:ClearFocus()
 		refresh()
@@ -295,6 +296,101 @@ local function create_options()
 		add_mob:Show()
 	end)
 
+	local added_mobs = CreateFrame('Frame', nil, panel)
+	added_mobs:SetAllPoints(panel)
+	added_mobs:Hide()
+	label(added_mobs, 'Added Mobs', 22, -22, 'GameFontNormalLarge')
+	local added_status = label(added_mobs, '', 22, -353, 'GameFontHighlightSmall')
+	local added_page_label = label(added_mobs, '', 183, -391, 'GameFontHighlightSmall')
+	local added_rows, entries = {}, {}
+	local added_page = 1
+	local refresh_added
+
+	for i = 1, PAGE_SIZE do
+		local y = -58 - (i - 1) * 41
+		local name = label(added_mobs, '', 22, y, 'GameFontHighlight')
+		local zone = label(added_mobs, '', 22, y - 16, 'GameFontHighlightSmall')
+		name:SetWidth(280)
+		name:SetHeight(16)
+		name:SetJustifyH('LEFT')
+		zone:SetWidth(280)
+		zone:SetHeight(16)
+		zone:SetJustifyH('LEFT')
+		local row = {name = name, zone = zone}
+		row.remove = button(added_mobs, 'Remove', 318, y, 80, function()
+			local entry = row.entry
+			local saved, message = unitscan.save_mob_entry(entry.key, nil, entry.zone)
+			if saved then
+				unitscan.load_zonetargets()
+				added_status:SetText('')
+				refresh_added()
+			else
+				added_status:SetText(message)
+			end
+		end)
+		added_rows[i] = row
+	end
+
+	local added_previous = button(added_mobs, 'Previous', 105, -384, 72, function()
+		added_page = added_page - 1
+		refresh_added()
+	end)
+	local added_next = button(added_mobs, 'Next', 252, -384, 65, function()
+		added_page = added_page + 1
+		refresh_added()
+	end)
+	local added_empty = label(added_mobs, 'No added mobs.', 22, -58, 'GameFontHighlight')
+
+	refresh_added = function()
+		entries = {}
+		for zone, names in pairs(unitscan_settings.zoneMobs) do
+			for key, name in pairs(names) do
+				table.insert(entries, {zone = zone, key = key, name = name})
+			end
+		end
+		table.sort(entries, function(a, b)
+			if a.zone == b.zone then return a.key < b.key end
+			return a.zone < b.zone
+		end)
+		local count = table.getn(entries)
+		local pages = math.max(1, math.ceil(count / PAGE_SIZE))
+		added_page = math.min(math.max(added_page, 1), pages)
+		added_page_label:SetText(added_page .. ' / ' .. pages)
+		if added_page > 1 then added_previous:Enable() else added_previous:Disable() end
+		if added_page < pages then added_next:Enable() else added_next:Disable() end
+		if count == 0 then added_empty:Show() else added_empty:Hide() end
+		for i, row in ipairs(added_rows) do
+			local entry = entries[(added_page - 1) * PAGE_SIZE + i]
+			row.entry = entry
+			if entry then
+				row.name:SetText(entry.name)
+				row.zone:SetText(entry.zone)
+				row.name:Show()
+				row.zone:Show()
+				row.remove:Show()
+			else
+				row.name:Hide()
+				row.zone:Hide()
+				row.remove:Hide()
+			end
+		end
+	end
+
+	button(added_mobs, 'Back', 22, -384, 70, function()
+		added_mobs:Hide()
+		settings:Show()
+	end)
+	button(settings, 'Added Mobs', 258, -384, 120, function()
+		sound:ClearFocus()
+		scale:ClearFocus()
+		minimum:ClearFocus()
+		snooze:ClearFocus()
+		added_status:SetText('')
+		refresh_added()
+		settings:Hide()
+		added_mobs:Show()
+	end)
+
 	local combat_pause = checkbox(settings, 'Pause scanning throughout combat', -414, function()
 		unitscan_settings.pauseThroughoutCombat = this:GetChecked() and true or false
 	end)
@@ -330,6 +426,7 @@ local function create_options()
 	panel:SetScript('OnHide', save_position)
 
 	panel:SetScript('OnShow', function()
+		added_mobs:Hide()
 		ignored:Hide()
 		add_mob:Hide()
 		settings:Show()

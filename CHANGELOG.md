@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.5.1
+
+- Added a paginated list of custom zone mobs with a Remove button for each entry.
+
+## 1.5.0
+
+- Share ignored mobs and custom zone mobs across accounts through Imports, with automatic migration.
+
 ## 1.4.4
 
 - Added an opt-in pause for the entire combat period. Auto-attacks always pause scanning.

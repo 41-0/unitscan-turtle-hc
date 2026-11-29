@@ -99,9 +99,14 @@ function unitscan.ignore(name)
 	if name == '' then return end
 
 	local key = strupper(name)
-	unitscan_settings.ignored[key] = name
+	local saved, message = unitscan.save_mob_entry(key, name)
+	if not saved then
+		unitscan.print(message)
+		return false
+	end
 	local plate = alertsByName[key]
 	if plate then unitscan.dismiss_alert(plate) end
+	return true
 end
 
 function unitscan.dismiss_alert(plate)
@@ -159,16 +164,8 @@ function unitscan.add_zone_mob(name, zone)
 
 	local zone_key = strupper(zone)
 	local name_key = strupper(name)
-	local names = unitscan_settings.zoneMobs[zone_key]
-	if not names then
-		names = {}
-		unitscan_settings.zoneMobs[zone_key] = names
-	end
-	if names[name_key] then
-		return false, names[name_key] .. ' is already registered for ' .. zone .. '.'
-	end
-
-	names[name_key] = name
+	local saved, message = unitscan.save_mob_entry(name_key, name, zone_key)
+	if not saved then return false, message end
 	if strupper(unitscan.trim(GetZoneText() or '')) == zone_key then
 		unitscan_zonetargets = unitscan_zonetargets or {}
 		include_zone_mob(name)
@@ -292,6 +289,7 @@ function unitscan.LOAD()
 	end
 	if type(unitscan_settings.ignored) ~= 'table' then unitscan_settings.ignored = {} end
 	if type(unitscan_settings.zoneMobs) ~= 'table' then unitscan_settings.zoneMobs = {} end
+	unitscan.load_shared_mobs()
 	do
 		local flash = CreateFrame'Frame'
 		unitscan.flash = flash

@@ -29,6 +29,8 @@ Keep one copy of the addon installed. Upgrading in the same folder keeps your sa
 
 Use **Add Mob** in settings to enter a mob and zone name manually. The zone field starts with your current zone. Custom zone entries are saved across sessions and scanned only in their registered zone. Use the zone name as displayed in game.
 
+Open **Added Mobs** in settings to view custom registrations by zone and remove individual entries.
+
 ## Settings
 
 | Setting | Default |
@@ -63,3 +65,9 @@ The scanner briefly selects units with `TargetByName` and then restores the user
 - [RetroCro/unitscan-turtle-hc](https://github.com/RetroCro/unitscan-turtle-hc) provided the Hardcore fork used as this project's base.
 
 See [NOTICE.md](NOTICE.md) for the status of upstream code and bundled assets before publishing a release.
+
+## Shared mob lists
+
+On clients with `ImportFile` and `ExportFile`, Ignored Mobs and entries from **Add Mob** or `/unitscan add` share `Imports/UnitScanTurtleHC_Mobs.txt` across accounts using the same client folder. On each account's first load, existing entries are merged into the file. Changes are saved when you add or remove entries. An account that is already logged in loads the shared list on UI reload or its next list edit.
+
+Clients without these APIs keep using account-local SavedVariables. Scan settings, snoozes, and temporary targets from `/unitscan <name>` are account-local or session-local as before.
