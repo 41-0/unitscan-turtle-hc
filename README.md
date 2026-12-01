@@ -71,3 +71,5 @@ See [NOTICE.md](NOTICE.md) for the status of upstream code and bundled assets be
 On clients with `ImportFile` and `ExportFile`, Ignored Mobs and entries from **Add Mob** or `/unitscan add` share `Imports/UnitScanTurtleHC_Mobs.txt` across accounts using the same client folder. On each account's first load, existing entries are merged into the file. Changes are saved when you add or remove entries. An account that is already logged in loads the shared list on UI reload or its next list edit.
 
 Clients without these APIs keep using account-local SavedVariables. Scan settings, snoozes, and temporary targets from `/unitscan <name>` are account-local or session-local as before.
+
+Both mob lists are sorted by zone and then by name. Ignored Mobs shows the zone where each name was registered and lists older entries without zone information last. Ignoring a name still applies in all zones. Update all clients using the shared file before adding new ignore entries with zone information.

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.2
+
+- Sort Ignored Mobs by the zone where each name was ignored, then by name, matching Added Mobs. Legacy entries with no zone appear last.
+
 ## 1.5.1
 
 - Added a paginated list of custom zone mobs with a Remove button for each entry.

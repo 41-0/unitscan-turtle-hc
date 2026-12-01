@@ -165,7 +165,7 @@ local function create_options()
 	label(ignored, 'Ignored Mobs', 22, -22, 'GameFontNormalLarge')
 	label(ignored, 'Enter a mob name as it appears in game.', 22, -55, 'GameFontHighlightSmall')
 	local name_input = input(ignored, 'UnitscanTurtleHCIgnoreName', 27, -73, 276, 100)
-	local page_label = label(ignored, '', 183, -335, 'GameFontHighlightSmall')
+	local page_label = label(ignored, '', 183, -409, 'GameFontHighlightSmall')
 	local rows = {}
 	local page = 1
 	local refresh
@@ -177,19 +177,23 @@ local function create_options()
 	end
 
 	for i = 1, PAGE_SIZE do
-		local y = -111 - (i - 1) * 25
+		local y = -111 - (i - 1) * 40
 		local name = label(ignored, '', 22, y - 5, 'GameFontHighlight')
 		name:SetWidth(280)
 		name:SetHeight(16)
 		name:SetJustifyH('LEFT')
-		rows[i] = {name = name, remove = button(ignored, 'Remove', 318, y, 80, remove)}
+		local zone = label(ignored, '', 22, y - 21, 'GameFontHighlightSmall')
+		zone:SetWidth(280)
+		zone:SetHeight(16)
+		zone:SetJustifyH('LEFT')
+		rows[i] = {name = name, zone = zone, remove = button(ignored, 'Remove', 318, y, 80, remove)}
 	end
 
-	local previous = button(ignored, 'Previous', 105, -328, 72, function()
+	local previous = button(ignored, 'Previous', 105, -402, 72, function()
 		page = page - 1
 		refresh()
 	end)
-	local next_page = button(ignored, 'Next', 252, -328, 65, function()
+	local next_page = button(ignored, 'Next', 252, -402, 65, function()
 		page = page + 1
 		refresh()
 	end)
@@ -198,7 +202,15 @@ local function create_options()
 	refresh = function()
 		local keys = {}
 		for key in pairs(unitscan_settings.ignored) do tinsert(keys, key) end
-		sort(keys)
+		local zones = unitscan_settings.ignoredZones or {}
+		sort(keys, function(a, b)
+			local zone_a = zones[a] and strupper(zones[a])
+			local zone_b = zones[b] and strupper(zones[b])
+			if zone_a == zone_b then return a < b end
+			if not zone_a then return false end
+			if not zone_b then return true end
+			return zone_a < zone_b
+		end)
 		local count = table.getn(keys)
 		local pages = math.max(1, math.ceil(count / PAGE_SIZE))
 		page = math.min(math.max(page, 1), pages)
@@ -212,9 +224,12 @@ local function create_options()
 			row.remove.key = key
 			if key then
 				row.name:SetText(unitscan_settings.ignored[key])
+				row.zone:SetText(zones[key] or 'Unknown zone')
+				row.zone:Show()
 				row.name:Show()
 				row.remove:Show()
 			else
+				row.zone:Hide()
 				row.name:Hide()
 				row.remove:Hide()
 			end
@@ -232,7 +247,7 @@ local function create_options()
 
 	button(ignored, 'Add', 318, -73, 80, add)
 	name_input:SetScript('OnEnterPressed', add)
-	button(ignored, 'Back', 22, -328, 70, function()
+	button(ignored, 'Back', 22, -402, 70, function()
 		name_input:ClearFocus()
 		ignored:Hide()
 		settings:Show()

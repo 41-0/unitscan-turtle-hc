@@ -99,7 +99,8 @@ function unitscan.ignore(name)
 	if name == '' then return end
 
 	local key = strupper(name)
-	local saved, message = unitscan.save_mob_entry(key, name)
+	local zone = unitscan.trim(GetZoneText() or '')
+	local saved, message = unitscan.save_mob_entry(key, name, nil, zone ~= '' and zone or nil)
 	if not saved then
 		unitscan.print(message)
 		return false
