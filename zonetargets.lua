@@ -417,6 +417,8 @@ function unitscan_zone_targets()
         t["Writhing Mage"] = true
 
     elseif zone == "Lapidis Isle" then
+        t["Ruk'Thok the Pyromancer"] = true
+        t["Ripjaw"] = true
         t["Twisted Water Elemental"] = true
 
     elseif zone == "Ironforge" then
@@ -454,6 +456,12 @@ function unitscan_zone_targets()
         t["The Rake"] = true
 
     elseif zone == "Northwind" then
+        t["Bruno"] = true
+        t["Quistis the Malign"] = true
+        t["Lieutenant Grimefang"] = true
+        t["Grimmen Thresher"] = true
+        t["Goldtusk"] = true
+        t["Friar Montero"] = true
         t["Dul Wolfsnarl"] = true
 
     elseif zone == "Orgrimmar" then
@@ -993,8 +1001,54 @@ function unitscan_zone_targets()
 				t["Widow of the Woods"] = true
 
 	  elseif zone == "Tel'Abim" then
+        t["Stoneshell"] = true
+        t["Highvale Silverback"] = true
         t["Grimeclaw"] = true
 				t["King Morogo Thunderfoot"] = true
+
+    elseif zone == "Balor" then
+        t["Kitefin Shark"] = true
+        t["Mutated Croaker"] = true
+        t["Snugg"] = true
+        t["Gnaws"] = true
+        t["Songstress Asha"] = true
+        t["Ziatajie"] = true
+        t["Swiftbreeze"] = true
+
+    elseif zone == "Grim Reaches" then
+        t["Dorosh Headsplitter"] = true
+        t["Bruhm Cinderfist"] = true
+        t["Bagalosh"] = true
+        t["Razorscale"] = true
+        t["Emastrasz"] = true
+        t["Arashna"] = true
+
+    elseif zone == "Gillijim's Isle" then
+        t["Aquitus"] = true
+        t["Embereye"] = true
+
+    elseif zone == "Hyjal" then
+        t["Shadeflayer Goliath"] = true
+        t["Azurebeak"] = true
+        t["Barkskin Fisher"] = true
+
+    elseif zone == "Blackstone Island" then
+        t["Vanessa Moneybutton"] = true
+        t["Dysfunctional Shreddertron 1200"] = true
+        t["The Snipper"] = true
+
+    elseif zone == "Thalassian Highlands" then
+        t["Moonfeather"] = true
+        t["Kal'Mantir the Mad"] = true
+        t["Arcandir"] = true
+
+    elseif zone == "Alah'Thalas" then
+        t["Tenris Mirkblood"] = true
+
+    elseif zone == "Scarlet Enclave" then
+        t["Scarlet Smith"] = true
+        t["Mavel Brightwood"] = true
+        t["High General Abbendis"] = true
 
     end
 end
