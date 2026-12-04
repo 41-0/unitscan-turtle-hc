@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.5.6
+
+- Use the full screen bounds for minimap button dragging and restoration.
+
+## 1.5.5
+
+- Recover the minimap button when a saved position falls outside the screen.
+
+## 1.5.4
+
+- Fixed minimap button position restoration after relogging or reloading the UI.
+
+## 1.5.3
+
+- Added free placement and MinimapButtonBag support for the minimap button.
+
 ## 1.5.2
 
 - Sort Ignored Mobs by the zone where each name was ignored, then by name, matching Added Mobs. Legacy entries with no zone appear last.

@@ -1,6 +1,5 @@
 local unitscan = UnitscanTurtleHC
 local PAGE_SIZE = 7
-local MINIMAP_RADIUS = 78
 local scan_checkbox
 local minimap_button
 local minimap_icon
@@ -466,6 +465,29 @@ function unitscan.toggle_options()
 	if options:IsShown() then options:Hide() else options:Show() end
 end
 
+local BUTTON_NAME = 'UnitscanTurtleHCMinimapButton'
+
+local function is_bagged()
+	for _, name in ipairs(MBB_Buttons or {}) do
+		if name == BUTTON_NAME then return true end
+	end
+	return false
+end
+
+local function register_with_button_bag()
+	if type(MBB_Include) ~= 'table' then return end
+	local included
+	for _, name in ipairs(MBB_Include) do
+		if name == BUTTON_NAME then included = true; break end
+	end
+	if not included then table.insert(MBB_Include, BUTTON_NAME) end
+	if type(MBB_CallBack) == 'table' and not MBB_CallBack[BUTTON_NAME] then
+		MBB_CallBack[BUTTON_NAME] = function()
+			minimap_button:RegisterForClicks('LeftButtonUp', 'RightButtonDown')
+		end
+	end
+end
+
 local function show_minimap_tooltip()
 	GameTooltip:SetOwner(minimap_button, 'ANCHOR_LEFT')
 	GameTooltip:AddLine('UnitScan Turtle-HC')
@@ -476,43 +498,71 @@ local function show_minimap_tooltip()
 	end
 	GameTooltip:AddLine('Left-click to toggle settings', 1, 1, 1)
 	GameTooltip:AddLine('Right-click to toggle scanning', 1, 1, 1)
-	GameTooltip:AddLine('Left-drag to move around the minimap', 1, 1, 1)
+	if is_bagged() then
+		GameTooltip:AddLine('Ctrl-right-click to unbag', 1, 1, 1)
+	else
+		GameTooltip:AddLine('Left-drag to move', 1, 1, 1)
+	end
 	GameTooltip:Show()
 end
 
-local function position_minimap_button()
-	local angle = unitscan_settings.minimapAngle
-	local x = math.cos(angle) * MINIMAP_RADIUS
-	local y = math.sin(angle) * MINIMAP_RADIUS
+local screen_anchor
+
+local function place_minimap_button(x, y)
+	local scale = UIParent:GetEffectiveScale()
+	local screen = WorldFrame or UIParent
+	local screen_scale = screen:GetEffectiveScale()
+	local left = (screen:GetLeft() or 0) * screen_scale - (UIParent:GetLeft() or 0) * scale
+	local bottom = (screen:GetBottom() or 0) * screen_scale - (UIParent:GetBottom() or 0) * scale
+	local half_width = minimap_button:GetWidth() * scale / 2
+	local half_height = minimap_button:GetHeight() * scale / 2
+	local right = left + screen:GetWidth() * screen_scale
+	local top = bottom + screen:GetHeight() * screen_scale
+	x = math.max(left + half_width, math.min(right - half_width, x))
+	y = math.max(bottom + half_height, math.min(top - half_height, y))
+
+	screen_anchor:ClearAllPoints()
+	screen_anchor:SetPoint('CENTER', UIParent, 'BOTTOMLEFT', x / scale, y / scale)
 	minimap_button:ClearAllPoints()
-	minimap_button:SetPoint('CENTER', Minimap, 'CENTER', x, y)
+	minimap_button:SetPoint('CENTER', screen_anchor, 'CENTER', 0, 0)
+	return x, y
 end
 
-local function drag_minimap_button()
-	local center_x, center_y = Minimap:GetCenter()
-	if not center_x or not center_y then return end
-	local cursor_x, cursor_y = GetCursorPosition()
-	local scale = Minimap:GetEffectiveScale()
-	local x = cursor_x / scale - center_x
-	local y = cursor_y / scale - center_y
-	local length = math.sqrt(x * x + y * y)
-	if length == 0 then return end
-
-	local angle = math.acos(math.min(1, math.max(-1, x / length)))
-	unitscan_settings.minimapAngle = y < 0 and -angle or angle
-	position_minimap_button()
+local function position_minimap_button()
+	if is_bagged() then return end
+	local position = unitscan_settings.minimapPosition
+	minimap_button:SetParent(UIParent)
+	minimap_button:SetScale(1)
+	if type(position) == 'table' and type(position.x) == 'number' and type(position.y) == 'number' then
+		local x, y = position.x, position.y
+		if position.space == 'screenFraction' then
+			x, y = x * UIParent:GetWidth(), y * UIParent:GetHeight()
+		end
+		if position.space ~= 'screenPixels' then
+			local scale = UIParent:GetEffectiveScale()
+			x, y = x * scale, y * scale
+		end
+		place_minimap_button(x, y)
+	else
+		minimap_button:ClearAllPoints()
+		minimap_button:SetPoint('TOP', Minimap, 'BOTTOM', 0, -8)
+	end
+	minimap_button:Show()
 end
 
 function unitscan.create_minimap_button()
 	if minimap_button or not Minimap then return end
 
-	local widget = CreateFrame('Button', 'UnitscanTurtleHCMinimapButton', Minimap)
+	local widget = CreateFrame('Button', BUTTON_NAME, UIParent)
 	minimap_button = widget
+	screen_anchor = CreateFrame('Frame', nil, UIParent)
+	screen_anchor:SetWidth(1)
+	screen_anchor:SetHeight(1)
 	widget:SetWidth(31)
 	widget:SetHeight(31)
-	position_minimap_button()
 	widget:SetFrameStrata('MEDIUM')
-	widget:SetFrameLevel(Minimap:GetFrameLevel() + 5)
+	widget:SetMovable(true)
+	widget:EnableMouse(true)
 	widget:SetHighlightTexture([[Interface\Minimap\UI-Minimap-ZoomButton-Highlight]], 'ADD')
 	widget:RegisterForClicks('LeftButtonUp', 'RightButtonUp')
 	widget:RegisterForDrag('LeftButton')
@@ -530,31 +580,73 @@ function unitscan.create_minimap_button()
 	border:SetPoint('TOPLEFT', widget, 'TOPLEFT', -2, 0)
 	border:SetTexture([[Interface\Minimap\MiniMap-TrackingBorder]])
 
-	local dragged
+	local moving, dragged, offset_x, offset_y
+	local restore_at
+	local function drag_update()
+		if not moving or is_bagged() then return end
+		local x, y = GetCursorPosition()
+		return place_minimap_button(x + offset_x, y + offset_y)
+	end
+
+	local function stop_drag()
+		if not moving then return end
+		local x, y = drag_update()
+		if x and y then
+			unitscan_settings.minimapPosition = {space = 'screenPixels', x = x, y = y}
+		end
+		moving = nil
+		widget:SetScript('OnUpdate', nil)
+		widget:SetUserPlaced(false)
+	end
+
 	widget:SetScript('OnMouseDown', function()
 		if arg1 == 'LeftButton' then dragged = nil end
 	end)
 	widget:SetScript('OnDragStart', function()
-		dragged = true
+		if is_bagged() then return end
+		local center_x, center_y = widget:GetCenter()
+		if not center_x or not center_y then return end
+		local x, y = GetCursorPosition()
+		local scale = UIParent:GetEffectiveScale()
+		local button_scale = widget:GetEffectiveScale()
+		offset_x = center_x * button_scale - (UIParent:GetLeft() or 0) * scale - x
+		offset_y = center_y * button_scale - (UIParent:GetBottom() or 0) * scale - y
+		moving, dragged = true, true
 		GameTooltip:Hide()
-		widget:SetScript('OnUpdate', drag_minimap_button)
+		widget:SetScript('OnUpdate', drag_update)
 	end)
-	widget:SetScript('OnDragStop', function()
-		drag_minimap_button()
-		widget:SetScript('OnUpdate', nil)
-	end)
-	widget:SetScript('OnHide', function()
-		widget:SetScript('OnUpdate', nil)
-	end)
+	widget:SetScript('OnDragStop', stop_drag)
+	widget:SetScript('OnHide', stop_drag)
 	widget:SetScript('OnEnter', show_minimap_tooltip)
 	widget:SetScript('OnLeave', function() GameTooltip:Hide() end)
 	widget:SetScript('OnClick', function()
-		if arg1 == 'RightButton' then
+		if arg1 == 'RightButton' and not IsControlKeyDown() then
 			unitscan.set_scan_enabled(not unitscan_settings.enabled)
 			show_minimap_tooltip()
 		elseif arg1 == 'LeftButton' and not dragged then
 			unitscan.toggle_options()
 		end
 	end)
+	widget:RegisterEvent('PLAYER_LOGIN')
+	widget:RegisterEvent('ADDON_LOADED')
+	widget:SetScript('OnEvent', function()
+		register_with_button_bag()
+		if event == 'PLAYER_LOGIN' then position_minimap_button() end
+	end)
+	local restore_frame = CreateFrame('Frame')
+	restore_frame:RegisterEvent('PLAYER_ENTERING_WORLD')
+	restore_frame:SetScript('OnEvent', function()
+		restore_at = GetTime() + 2
+		restore_frame:Show()
+	end)
+	restore_frame:SetScript('OnUpdate', function()
+		if not restore_at or GetTime() < restore_at then return end
+		restore_frame:Hide()
+		restore_at = nil
+		if not moving then position_minimap_button() end
+	end)
+	restore_frame:Hide()
+	register_with_button_bag()
+	position_minimap_button()
 	update_scan_controls()
 end

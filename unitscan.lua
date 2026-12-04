@@ -42,7 +42,6 @@ local defaults = {
 	pauseThroughoutCombat = false,
 	snoozeMinutes = 5,
 	showModel = true,
-	minimapAngle = 3.8,
 }
 unitscan.defaults = defaults
 

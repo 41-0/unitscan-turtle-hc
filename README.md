@@ -14,7 +14,7 @@ Keep one copy of the addon installed. Upgrading in the same folder keeps your sa
 | --- | --- |
 | Minimap button, left-click | Toggle the settings window |
 | Minimap button, right-click | Toggle scanning globally. The icon dims when scanning is disabled |
-| Minimap button, left-drag | Move it around the minimap rim and save its position |
+| Minimap button, left-drag | Move it anywhere on screen and save its position |
 | Settings or Ignored Mobs title, left-drag | Move the window and save its position |
 | Alert plate, left-click | Target the displayed unit |
 | Alert plate, Ctrl + left-drag | Move the alert stack |
@@ -30,6 +30,8 @@ Keep one copy of the addon installed. Upgrading in the same folder keeps your sa
 Use **Add Mob** in settings to enter a mob and zone name manually. The zone field starts with your current zone. Custom zone entries are saved across sessions and scanned only in their registered zone. Use the zone name as displayed in game.
 
 Open **Added Mobs** in settings to view custom registrations by zone and remove individual entries.
+
+The minimap button starts below the minimap. MinimapButtonBag can collect it. Use Ctrl + right-click to release it from the bag.
 
 ## Settings
 
