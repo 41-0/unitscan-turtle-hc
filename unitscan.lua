@@ -28,6 +28,7 @@ unitscan:RegisterEvent'STOP_AUTOREPEAT_SPELL' -- ranged autoattack disabled
 
 local BROWN = {.7, .15, .05}
 local YELLOW = {1, 1, .15}
+local DANGER_RED = {1, .1, .08}
 local CHECK_INTERVAL = 1
 
 unitscan_targets = {}
@@ -35,6 +36,7 @@ unitscan_targets = {}
 local defaults = {
 	enabled = true,
 	sound = [[Sound\Interface\RaidWarning.wav]],
+	dangerSound = [[Sound\interface\PVPFlagTakenMono.wav]],
 	scale = 1,
 	flash = true,
 	playSound = true,
@@ -126,13 +128,14 @@ function unitscan.snooze_alert(plate)
 end
 
 do
-	local last_played
+	local last_played = {}
 	
-	function unitscan.play_sound()
+	function unitscan.play_sound(dangerous)
 		if not unitscan_settings.playSound then return end
-		if not last_played or GetTime() - last_played > 10 then
-			PlaySoundFile(unitscan_settings.sound)
-			last_played = GetTime()
+		local kind = dangerous and "danger" or "normal"
+		if not last_played[kind] or GetTime() - last_played[kind] > 10 then
+			PlaySoundFile(dangerous and unitscan_settings.dangerSound or unitscan_settings.sound)
+			last_played[kind] = GetTime()
 		end
 	end
 end
@@ -149,6 +152,8 @@ function unitscan.load_zonetargets()
 	local zone = GetZoneText()
 	if not zone or not unitscan_settings or not unitscan_settings.zoneMobs then return end
 
+	unitscan_zonetargets = unitscan_zonetargets or {}
+	for _, name in pairs(unitscan.dangerous_in_zone(zone)) do include_zone_mob(name) end
 	local names = unitscan_settings.zoneMobs[strupper(unitscan.trim(zone))]
 	if names then
 		for _, name in pairs(names) do include_zone_mob(name) end
@@ -209,12 +214,13 @@ do
 					plate.shownAt = now
 					plate.zoneTargets = is_zone and targets
 					plate.zoneName = is_zone and name
+					plate.dangerous = unitscan.dangerous_in_zone(GetZoneText())[key] ~= nil
 					plate:set_target()
 					alertsByName[key] = plate
 					tinsert(alerts, plate)
 					unitscan.foundTarget = plate:GetText()
 					on_found(name)
-					unitscan.play_sound()
+					unitscan.play_sound(plate.dangerous)
 					if unitscan_settings.flash then unitscan.flash.animation:Play() end
 				end
 				unitscan.restoreTarget()
@@ -287,9 +293,13 @@ function unitscan.LOAD()
 			unitscan_settings[key] = value
 		end
 	end
+	if unitscan_settings.dangerSound == [[Sound\Creature\CThun\CThunDeathIsClose.wav]] or unitscan.trim(unitscan_settings.dangerSound) == '' then
+		unitscan_settings.dangerSound = defaults.dangerSound
+	end
 	if type(unitscan_settings.ignored) ~= 'table' then unitscan_settings.ignored = {} end
 	if type(unitscan_settings.zoneMobs) ~= 'table' then unitscan_settings.zoneMobs = {} end
 	unitscan.load_shared_mobs()
+	unitscan.load_dangerous_mobs()
 	do
 		local flash = CreateFrame'Frame'
 		unitscan.flash = flash
@@ -409,17 +419,41 @@ function unitscan.create_plate()
 	}
 	button:SetBackdropBorderColor(unpack(BROWN))
 	button:SetScript('OnEnter', function()
-		this:SetBackdropBorderColor(unpack(YELLOW))
+		this:SetBackdropBorderColor(unpack(this.dangerous and DANGER_RED or YELLOW))
 	end)
 	button:SetScript('OnLeave', function()
-		this:SetBackdropBorderColor(unpack(BROWN))
+		this:SetBackdropBorderColor(unpack(this.dangerous and DANGER_RED or BROWN))
 	end)
 	button:SetScript('OnClick', function()
 		if not this.moving then TargetByName(this:GetText(), true) end
 		this.moving = nil
 	end)
+	button:SetScript('OnUpdate', function()
+		if this.dangerous then
+			local pulse = .7 + .3 * math.sin(GetTime() * 7)
+			this:SetBackdropBorderColor(pulse, .06, .04)
+		end
+	end)
 	function button:set_target()
 		self:SetText(UnitName'target')
+		self:SetBackdropBorderColor(unpack(self.dangerous and DANGER_RED or BROWN))
+		if self.dangerous then
+			self.background:SetVertexColor(.28, .08, .08)
+			self.title_background:SetVertexColor(.65, .12, .12)
+			self.title:SetTextColor(1, .55, .25)
+			self.subtitle:SetTextColor(1, .18, .12)
+			self.subtitle:SetText('DANGEROUS MOB!')
+			self.glow:SetVertexColor(1, .1, .05)
+			self.shine:SetVertexColor(1, .15, .08)
+		else
+			self.background:SetVertexColor(1, 1, 1)
+			self.title_background:SetVertexColor(1, 1, 1)
+			self.title:SetTextColor(1, 1, 1)
+			self.subtitle:SetTextColor(0, 0, 0)
+			self.subtitle:SetText('Unit Found!')
+			self.glow:SetVertexColor(1, 1, 1)
+			self.shine:SetVertexColor(1, 1, 1)
+		end
 
 		self.moving = nil
 
@@ -430,6 +464,7 @@ function unitscan.create_plate()
 
 	do
 		local background = button:CreateTexture(nil, 'BACKGROUND')
+		button.background = background
 		background:SetTexture[[Interface\AddOns\unitscan-turtle-hc\UI-Achievement-Parchment-Horizontal]]
 		background:SetPoint('BOTTOMLEFT', 3, 3)
 		background:SetPoint('TOPRIGHT', -3, -3)
@@ -438,6 +473,7 @@ function unitscan.create_plate()
 	
 	do
 		local title_background = button:CreateTexture(nil, 'BORDER')
+		button.title_background = title_background
 		title_background:SetTexture[[Interface\AddOns\unitscan-turtle-hc\UI-Achievement-Title]]
 		title_background:SetPoint('TOPRIGHT', -5, -5)
 		title_background:SetPoint('LEFT', 5, 0)
@@ -446,6 +482,7 @@ function unitscan.create_plate()
 		title_background:SetAlpha(.8)
 
 		local title = button:CreateFontString(nil, 'OVERLAY')
+		button.title = title
 		title:SetFont([[Fonts\FRIZQT__.TTF]], 14)
 		title:SetShadowOffset(1, -1)
 		title:SetPoint('TOPLEFT', title_background, 0, 0)
@@ -453,6 +490,7 @@ function unitscan.create_plate()
 		button:SetFontString(title)
 
 		local subtitle = button:CreateFontString(nil, 'OVERLAY')
+		button.subtitle = subtitle
 		subtitle:SetFont([[Fonts\FRIZQT__.TTF]], 12)
 		subtitle:SetTextColor(0, 0, 0)
 		subtitle:SetPoint('TOPLEFT', title, 'BOTTOMLEFT', 0, -4)
@@ -635,6 +673,9 @@ function SlashCmdList.UNITSCAN(parameter)
 		if DEFAULT_CHAT_FRAME then
 			DEFAULT_CHAT_FRAME:AddMessage('Unitscan: Scanning is now ' .. (enabled and 'ON' or 'OFF'))
 		end
+	elseif command == 'danger' then
+		local _, message = unitscan.set_dangerous_mob(UnitName('target'), GetZoneText())
+		unitscan.print(message)
 	elseif command == 'add' then
 		local target = UnitName('target')
 		if not target then

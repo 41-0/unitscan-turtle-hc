@@ -72,7 +72,7 @@ local function create_options()
 	panel:SetMovable(true)
 	panel:SetClampedToScreen(true)
 	panel:SetWidth(420)
-	panel:SetHeight(456)
+	panel:SetHeight(494)
 	panel:SetFrameStrata('DIALOG')
 	panel:EnableMouse(true)
 	panel:SetBackdrop({
@@ -409,6 +409,125 @@ local function create_options()
 		unitscan_settings.pauseThroughoutCombat = this:GetChecked() and true or false
 	end)
 
+	local danger = CreateFrame('Frame', nil, panel)
+	danger:SetAllPoints(panel)
+	danger:Hide()
+	label(danger, 'Dangerous Mobs', 22, -22, 'GameFontNormalLarge')
+	label(danger, 'Mob name', 22, -54)
+	local danger_name = input(danger, 'UnitscanDangerName', 27, -70, 180, 100)
+	label(danger, 'Zone name', 222, -54)
+	local danger_zone = input(danger, 'UnitscanDangerZone', 227, -70, 165, 100)
+	local danger_status = label(danger, '', 22, -116, 'GameFontHighlightSmall')
+	danger_status:SetWidth(376)
+	danger_status:SetJustifyH('LEFT')
+	label(danger, 'Danger warning sound (MPQ path, empty = default)', 22, -140)
+	local danger_sound = input(danger, 'UnitscanDangerSound', 27, -158, 270, 255)
+	local function save_danger_sound()
+		local path = unitscan.trim(danger_sound:GetText())
+		if path == '' then path = unitscan.defaults.dangerSound end
+		unitscan_settings.dangerSound = path
+		danger_sound:SetText(path)
+		danger_sound:ClearFocus()
+		danger_status:SetText('Sound saved.')
+	end
+	button(danger, 'Apply', 310, -158, 82, save_danger_sound)
+	danger_sound:SetScript('OnEnterPressed', save_danger_sound)
+	local danger_rows, danger_entries = {}, {}
+	local danger_page = 1
+	local refresh_danger
+	local function save_danger()
+		local ok, message = unitscan.set_dangerous_mob(danger_name:GetText(), danger_zone:GetText())
+		danger_status:SetText(message)
+		if ok then danger_name:SetText(''); refresh_danger() end
+		danger_name:ClearFocus()
+		danger_zone:ClearFocus()
+	end
+	button(danger, 'Add', 22, -94, 82, save_danger)
+	label(danger, '/unitscan danger adds your current target.', 112, -99, 'GameFontHighlightSmall')
+	danger_name:SetScript('OnEnterPressed', save_danger)
+	danger_zone:SetScript('OnEnterPressed', save_danger)
+	for i = 1, 6 do
+		local y = -200 - (i - 1) * 38
+		local name = label(danger, '', 22, y, 'GameFontHighlight')
+		local zone = label(danger, '', 22, y - 16, 'GameFontHighlightSmall')
+		name:SetWidth(280)
+		name:SetHeight(16)
+		name:SetJustifyH('LEFT')
+		zone:SetWidth(280)
+		zone:SetHeight(16)
+		zone:SetJustifyH('LEFT')
+		local row = {name = name, zone = zone}
+		row.remove = button(danger, 'Remove', 310, y, 82, function()
+			local entry = row.entry
+			local ok, message = unitscan.set_dangerous_mob(entry.name, entry.zone, true)
+			danger_status:SetText(message)
+			if ok then refresh_danger() end
+		end)
+		danger_rows[i] = row
+	end
+	local danger_page_label = label(danger, '', 183, -451, 'GameFontHighlightSmall')
+	local previous_danger = button(danger, 'Previous', 105, -444, 72, function()
+		danger_page = danger_page - 1
+		refresh_danger()
+	end)
+	local next_danger = button(danger, 'Next', 252, -444, 65, function()
+		danger_page = danger_page + 1
+		refresh_danger()
+	end)
+	refresh_danger = function()
+		danger_entries = {}
+		for zone, names in pairs(unitscan_settings.dangerousMobs) do
+			for key, name in pairs(names) do
+				table.insert(danger_entries, {zone = zone, key = key, name = name})
+			end
+		end
+		table.sort(danger_entries, function(a, b)
+			if a.zone == b.zone then return a.key < b.key end
+			return a.zone < b.zone
+		end)
+		local pages = math.max(1, math.ceil(table.getn(danger_entries) / 6))
+		danger_page = math.min(math.max(danger_page, 1), pages)
+		danger_page_label:SetText(danger_page .. ' / ' .. pages)
+		if danger_page > 1 then previous_danger:Enable() else previous_danger:Disable() end
+		if danger_page < pages then next_danger:Enable() else next_danger:Disable() end
+		for i, row in ipairs(danger_rows) do
+			row.entry = danger_entries[(danger_page - 1) * 6 + i]
+			if row.entry then
+				row.name:SetText(row.entry.name)
+				row.zone:SetText(row.entry.zone)
+				row.name:Show()
+				row.zone:Show()
+				row.remove:Show()
+			else
+				row.name:Hide()
+				row.zone:Hide()
+				row.remove:Hide()
+			end
+		end
+	end
+	button(danger, 'Back', 22, -444, 70, function()
+		danger_name:ClearFocus()
+		danger_zone:ClearFocus()
+		danger_sound:ClearFocus()
+		danger:Hide()
+		settings:Show()
+	end)
+	button(settings, 'Dangerous Mobs', 22, -446, 145, function()
+		sound:ClearFocus()
+		scale:ClearFocus()
+		minimum:ClearFocus()
+		snooze:ClearFocus()
+		unitscan.load_dangerous_mobs()
+		unitscan.load_zonetargets()
+		danger_name:SetText('')
+		danger_zone:SetText(GetZoneText() or '')
+		danger_sound:SetText(unitscan_settings.dangerSound)
+		danger_status:SetText('')
+		refresh_danger()
+		settings:Hide()
+		danger:Show()
+	end)
+
 	local title_bar = CreateFrame('Frame', nil, panel)
 	title_bar:SetPoint('TOPLEFT', panel, 'TOPLEFT', 14, -12)
 	title_bar:SetPoint('TOPRIGHT', panel, 'TOPRIGHT', -42, -12)
@@ -440,6 +559,7 @@ local function create_options()
 	panel:SetScript('OnHide', save_position)
 
 	panel:SetScript('OnShow', function()
+		danger:Hide()
 		added_mobs:Hide()
 		ignored:Hide()
 		add_mob:Hide()

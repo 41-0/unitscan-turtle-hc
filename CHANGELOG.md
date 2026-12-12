@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.6.1
+
+- Changed the default danger warning sound to PVPFlagTakenMono.wav and clarified how to restore the default.
+
+## 1.6.0
+
+- Added a configurable dangerous mob list with 25 predefined entries, distinctive red alert styling, and a separate warning sound.
+
 ## 1.5.6
 
 - Use the full screen bounds for minimap button dragging and restoration.

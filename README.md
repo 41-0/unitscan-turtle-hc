@@ -75,3 +75,11 @@ On clients with `ImportFile` and `ExportFile`, Ignored Mobs and entries from **A
 Clients without these APIs keep using account-local SavedVariables. Scan settings, snoozes, and temporary targets from `/unitscan <name>` are account-local or session-local as before.
 
 Both mob lists are sorted by zone and then by name. Ignored Mobs shows the zone where each name was registered and lists older entries without zone information last. Ignoring a name still applies in all zones. Update all clients using the shared file before adding new ignore entries with zone information.
+
+## Dangerous Mobs
+
+The **Dangerous Mobs** screen lists 25 predefined high-risk mobs, including Dark Rider, Son of Arugal and King Mosh. Add or remove entries by zone, or use `/unitscan danger` with a selected target to register it in your current zone. Dangerous mobs are scanned in their registered zones, including mobs absent from the normal zone list. Ignore and Snooze also apply to dangerous mobs.
+
+Dangerous alerts have a dark-red plate, red pulsing border and distinct sound (default `Sound\interface\PVPFlagTakenMono.wav`). Change the danger sound in the Dangerous Mobs screen. Leave the field empty and click Apply to restore the default. The existing sound toggle controls both sounds; their ten-second cooldowns are independent.
+
+Customizations are shared via `Imports/UnitScanTurtleHC_DangerousMobs.txt` if ImportFile and ExportFile are available; otherwise they are stored per account.
