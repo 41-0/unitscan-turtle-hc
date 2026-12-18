@@ -78,8 +78,10 @@ Both mob lists are sorted by zone and then by name. Ignored Mobs shows the zone 
 
 ## Dangerous Mobs
 
-The **Dangerous Mobs** screen lists 25 predefined high-risk mobs, including Dark Rider, Son of Arugal and King Mosh. Add or remove entries by zone, or use `/unitscan danger` with a selected target to register it in your current zone. Dangerous mobs are scanned in their registered zones, including mobs absent from the normal zone list. Ignore and Snooze also apply to dangerous mobs.
+The **Dangerous Mobs** screen lists 26 predefined high-risk mobs, including Dark Rider, Son of Arugal and King Mosh. Add or remove entries by zone, or use `/unitscan danger` with a selected target to register it in your current zone. Dangerous mobs are scanned in their registered zones, including mobs absent from the normal zone list. Ignore and Snooze also apply to dangerous mobs.
 
 Dangerous alerts have a dark-red plate, red pulsing border and distinct sound (default `Sound\interface\PVPFlagTakenMono.wav`). Change the danger sound in the Dangerous Mobs screen. Leave the field empty and click Apply to restore the default. The existing sound toggle controls both sounds; their ten-second cooldowns are independent.
 
 Customizations are shared via `Imports/UnitScanTurtleHC_DangerousMobs.txt` if ImportFile and ExportFile are available; otherwise they are stored per account.
+
+Version 1.6.2 adds Faladar Starsplinter in Felwood to existing dangerous mob lists. The shared dangerous mob file is upgraded to USD2, so update all clients that share that file.

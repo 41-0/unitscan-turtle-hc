@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.2
+
+- Added Faladar Starsplinter in Felwood to the default and existing dangerous mob lists.
+
 ## 1.6.1
 
 - Changed the default danger warning sound to PVPFlagTakenMono.wav and clarified how to restore the default.
