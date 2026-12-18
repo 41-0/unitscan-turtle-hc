@@ -14,6 +14,7 @@ local defaults = {
 	["Gilneas"] = {"Firstborn of Arugal"},
 	["Balor"] = {"Gnaws"},
 	["Felwood"] = {"Xalvic Blackclaw", "Faladar Starsplinter"},
+	["Moonwhisper Coast"] = {"Larnaea"},
 }
 
 local function zone_key(zone)
@@ -44,14 +45,14 @@ end
 
 local function read_saved_list()
 	if type(ImportFile) ~= 'function' or type(ExportFile) ~= 'function' then
-		return unitscan_settings.dangerousMobs or default_list(), not unitscan_settings.dangerousMobsV1602
+		return unitscan_settings.dangerousMobs or default_list(), (unitscan_settings.dangerousMobsV1603 and 3 or (unitscan_settings.dangerousMobsV1602 and 2 or 1))
 	end
 	local ok, data = pcall(ImportFile, filename)
 	if not ok then return end
-	if data == nil or data == false then return unitscan_settings.dangerousMobs or default_list(), not unitscan_settings.dangerousMobsV1602 end
+	if data == nil or data == false then return unitscan_settings.dangerousMobs or default_list(), (unitscan_settings.dangerousMobsV1603 and 3 or (unitscan_settings.dangerousMobsV1602 and 2 or 1)) end
 	if type(data) ~= 'string' or string.sub(data, -4) ~= 'END\n' then return end
 	local header = string.sub(data, 1, 5)
-	if header ~= 'USD1\n' and header ~= 'USD2\n' then return end
+	if header ~= 'USD1\n' and header ~= 'USD2\n' and header ~= 'USD3\n' then return end
 	local list, cursor = {}, 6
 	while cursor <= string.len(data) - 4 do
 		local first, last, zone, name = string.find(data, '([^|\n]+)|([^|\n]+)\n', cursor)
@@ -61,7 +62,7 @@ local function read_saved_list()
 		list[zone] = list[zone] or {}
 		list[zone][strupper(name)] = name
 	end
-	return list, header == 'USD1\n'
+	return list, tonumber(string.sub(header, 4, 4))
 end
 
 local function write_list(list)
@@ -71,7 +72,7 @@ local function write_list(list)
 		for _, name in pairs(names) do table.insert(lines, encode(zone) .. '|' .. encode(name)) end
 	end
 	table.sort(lines)
-	local content = 'USD2\n'
+	local content = 'USD3\n'
 	if lines[1] then content = content .. table.concat(lines, '\n') .. '\n' end
 	content = content .. 'END\n'
 	local ok = pcall(ExportFile, filename, content)
@@ -82,12 +83,17 @@ end
 
 -- Upgrade existing lists once, including the shared file. Respect later removals.
 local function read_list()
-	local list, needs_upgrade = read_saved_list()
-	if list and needs_upgrade then
-		list.FELWOOD = list.FELWOOD or {}
-		list.FELWOOD['FALADAR STARSPLINTER'] = 'Faladar Starsplinter'
+	local list, version = read_saved_list()
+	if list and version < 3 then
+		if version < 2 then
+			list.FELWOOD = list.FELWOOD or {}
+			list.FELWOOD['FALADAR STARSPLINTER'] = 'Faladar Starsplinter'
+		end
+		list['MOONWHISPER COAST'] = list['MOONWHISPER COAST'] or {}
+		list['MOONWHISPER COAST'].LARNAEA = 'Larnaea' 
 		if write_list(list) then
 			unitscan_settings.dangerousMobsV1602 = true
+			unitscan_settings.dangerousMobsV1603 = true
 		else
 			unitscan.print('Could not save the updated dangerous mob list.')
 		end

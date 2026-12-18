@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.3
+
+- Added Larnaea in Moonwhisper Coast to the default and existing dangerous mob lists.
+
 ## 1.6.2
 
 - Added Faladar Starsplinter in Felwood to the default and existing dangerous mob lists.
